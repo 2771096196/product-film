@@ -34,3 +34,7 @@ qa-*/
 report.json
 contact.jpg
 output/
+delivery-*/
+demo-*/
+.openfilm/
+node_modules/

@@ -1,0 +1,10 @@
+{
+  "name": "product-film-runtime",
+  "private": true,
+  "dependencies": {
+    "openfilm": "0.5.8"
+  },
+  "engines": {
+    "node": ">=22.2"
+  }
+}

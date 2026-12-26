@@ -1,4 +1,4 @@
 interface:
   display_name: "产品导演与剪辑"
-  short_description: "把真实录屏和旁白剪成故事清楚、操作可见、便于复剪的产品演示片"
-  default_prompt: "用 $product-film 把我的录屏剪成产品演示，按观众关心的问题设计镜头，交付成片、可编辑工程和检查结果。"
+  short_description: "从分镜到成片，用 OpenFilm 剪辑录屏和实拍，交付可编辑工程与字幕"
+  default_prompt: "用 $product-film 把录屏和旁白剪成产品演示，保留关键操作，交付成片、可编辑的 OpenFilm 工程和中文字幕。"

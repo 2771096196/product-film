@@ -1,62 +1,65 @@
 # Product Film · 产品导演与剪辑
 
-一个面向 Codex 的中文视频剪辑技能。把录屏、实拍和旁白整理成分镜与剪辑单，生成可编辑的 [OpenFilm](https://github.com/openfilm/openfilm) 工程，导出后再检查成片和字幕。
+用一个 Codex 技能，把录屏、实拍和旁白剪成产品演示、操作教程或旅行科普视频。用 **`$product-film`** 从分镜做到成片，也可以只改一个镜头。
 
-适合产品演示、操作教程和旅行科普。只想改一处时，可以指定镜头或时间段，保留其他已确认的内容。
+> 用 $product-film 把这段录屏剪成 45 秒的产品演示。保留实际操作速度，只加速等待。先让我看最难读的那一镜，确认后交付 MP4、中文字幕和可编辑工程。
 
-## 在 Codex 中使用
+## 安装一次
 
-将仓库克隆到本机技能目录。已安装同名技能时，请先核对已有版本，避免覆盖本地修改。
+只写脚本和分镜，克隆仓库即可。完整流程需要 Python 3.10+、Node.js 22.2+（含 npm）、FFmpeg 和 FFprobe。将它们加入 PATH。在 PowerShell 或终端运行以下命令。已有同名目录时先核对本地修改。
 
 ```sh
 git clone https://github.com/2771096196/product-film.git "$HOME/.codex/skills/product-film"
+cd "$HOME/.codex/skills/product-film"
+python -X utf8 scripts/product_film.py setup
 ```
 
-在包含素材的项目里新开一个 Codex 对话，试试这条指令。
+在素材目录新开 Codex 对话，输入 `$product-film` 和剪辑要求即可。macOS 或 Linux 如果使用 `python3`，替换命令里的 `python`。自定义了 `CODEX_HOME` 时，克隆到该目录下的 `skills/product-film`。
 
-> 用 $product-film 把录屏和旁白剪成 45 秒的功能演示。保留实际操作速度，只压缩等待段。先给我看最难读的那一镜，确认后再交付可编辑工程和中文字幕。
+`setup` 检查本机工具，按[版本锁文件](runtime/package-lock.json)把 OpenFilm 0.5.8 安装到用户缓存。无需全局安装 OpenFilm，也无需逐个安装技能。下载中断后可重新运行 `setup`。首次渲染可能下载 Chromium。
 
-只写脚本或分镜时，可以直接使用 [编导指南](references/story.md)。要生成工程或检查视频，请准备 Python 3.10+、FFmpeg 和 FFprobe。两个 Python 脚本只用标准库。预览和渲染需另装 OpenFilm。
+## 先试剪 9 秒
 
-## 用测试画面做一次初剪
-
-在仓库根目录运行以下命令。FFmpeg 会在本地生成 12 秒无声测试画面，无需下载素材。示例需要支持 `libx264` 的 FFmpeg。
+在仓库根目录运行一条命令。示例用 FFmpeg 的 `libx264` 生成测试画面，不读取个人素材。
 
 ```sh
-ffmpeg -n -f lavfi -i "testsrc2=size=640x360:rate=30:duration=12" -c:v libx264 -pix_fmt yuv420p examples/demo.mp4
-python -X utf8 scripts/assemble.py check examples/demo.json
-python -X utf8 scripts/assemble.py build examples/demo.json --out rough-v1
+python -X utf8 scripts/product_film.py demo --out demo-v1
 ```
 
-[示例剪辑单](examples/demo.json)把中间 4 秒的模拟等待加速到 1 秒，最后推近画面细节。生成的工程长 **9 秒**，包含三个镜头和两条字幕。
+打开 **`demo-v1/cut.mp4`**。前 4 秒展示全景，接着把 4 秒的等待压到 1 秒，最后 4 秒推近细节。[示例剪辑单](examples/demo.json)中有三个镜头和两条字幕。示例全程无声，审片会提示缺少音轨。
 
-| 文件 | 用途 |
+| 想继续做什么 | 打开哪个文件 |
 | --- | --- |
-| `rough-v1/film.html` | 在 OpenFilm 中预览和继续剪辑 |
-| `rough-v1/edit.json`、`rough-v1/timeline.json` | 核对素材、入出点、倍速和成片时码 |
-| `rough-v1/captions.vtt`、`rough-v1/captions.srt` | 编辑字幕轨或交付独立字幕 |
+| 在 Studio 里调整时间线 | `demo-v1/project/film.html` |
+| 修改字幕或单独交付 | `demo-v1/project/captions.vtt`、`captions.srt` |
+| 复核入出点、倍速和成片时码 | `demo-v1/project/edit.json`、`timeline.json` |
+| 定位黑场、定格、静音或字幕问题 | `demo-v1/qa/contact.jpg`、`report.json` |
 
-## 导出并检查
+## 换成自己的素材
 
-装好 OpenFilm 后，在工程目录导出视频，再回到仓库根目录运行检查。
+按[剪辑单说明](references/production.md)准备 `edit.json`。下列命令分别用于预检和出片，素材路径相对剪辑单填写。
 
 ```sh
-cd rough-v1
-openfilm film render --fps 30 --out ../cut-v1.mp4
-cd ..
-python -X utf8 scripts/review.py cut-v1.mp4 --expected 9 --srt rough-v1/captions.srt --out qa-v1
+python -X utf8 scripts/product_film.py check edit.json
+python -X utf8 scripts/product_film.py make edit.json --out delivery-v1
 ```
 
-查看 `qa-v1/contact.jpg` 的 12 格抽帧和 `qa-v1/report.json` 的时码提示。示例没有音轨，出现无声提示属正常。检查需要声音的成片时加上 `--audio`。重复运行时，为初剪和检查指定新的输出目录。
+需要声音时，在 `make` 后加 `--audio`，缺少音轨会判为错误。只想先看初剪，用 `build edit.json --out rough-v1`。已有工程可用 `python -X utf8 scripts/product_film.py openfilm open rough-v1` 打开，保留手工调整。输出请使用新目录。
 
-**分享前检查素材。** 初剪工程会把整份源文件复制到 `assets/`，未剪入的画面也会保留。请检查原片、声音、字幕和剪辑单里的备注，再决定交付哪些文件。
+**分享前检查原片。** 工程会把整个源文件复制到 `project/assets/`，包括未剪入成片的部分。交付工程前请核对原片、字幕和剪辑单备注。只交成片时可以单独发送 `cut.mp4`。
 
-## 剪辑参考
+## 一个入口，五个内置模块
 
-- [镜头与录屏](references/shots.md) · 选择运镜、还原点击位置、适配横竖屏
-- [剪辑单与命令](references/production.md) · 使用自己的素材、添加旁白和关键帧
-- [声音、字幕与验收](references/finishing.md) · 读懂检查结果并复看片段
-- [川西雪山摄影案例](references/mountains.md) · 对比早晚光线，区分模拟结果与实拍
-- [方法来源](references/methods.md) · 了解 OpenMontage、Video Shotcraft、Drama Skills 等方法的分工
+| 模块 | 在剪辑中负责什么 |
+| --- | --- |
+| [OpenFilm](references/openfilm/openfilm.md) | 打开 Studio、检查引擎、访问命令 |
+| [Canvas](references/openfilm/canvas.md) | 在画布上比较分镜和备选镜头 |
+| [Media](references/openfilm/media.md) | 选取素材、准备声音和转写，外部服务按需配置 |
+| [Film](references/openfilm/film.md) | 编排画面和字幕，处理图层、预览、渲染 |
+| [Cut](references/openfilm/cut.md) | 调整时间线、入出点和运镜关键帧 |
 
-本仓库是独立的 Codex 技能，包含[技能说明](SKILL.md)、参考文档和本地脚本。OpenFilm 及其官方技能由各自的上游项目提供。
+[编导与素材](references/story.md) · [镜头与录屏](references/shots.md) · [声音与审片](references/finishing.md) · [川西摄影案例](references/mountains.md) · [方法来源](references/methods.md)
+
+## 来源与许可
+
+Product Film 是独立项目。[OpenFilm](https://github.com/openfilm/openfilm) 的入口和四份专业指南作为内置参考随仓库提供。引擎通过 npm 安装。[上游来源与改动](references/openfilm/NOTICE.md)及 [MIT 许可证](references/openfilm/LICENSE)适用于对应的 OpenFilm 内容。

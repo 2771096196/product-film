@@ -20,8 +20,8 @@
 有实际导出文件后，在剪辑单目录运行[本地检查脚本](../scripts/review.py)。以下示例要求 9 秒、有声、配独立字幕。按任务调整或省去相应参数，每次指定新目录。
 
 ~~~powershell
-$pf = Join-Path $HOME '.codex/skills/product-film/scripts'
-python -X utf8 -B "$pf/review.py" cut-v1.mp4 --expected 9 --audio --srt rough-v1/captions.srt --out qa-v1
+$pf = Join-Path $HOME '.codex/skills/product-film/scripts/product_film.py'
+python -X utf8 "$pf" review cut-v1.mp4 --expected 9 --audio --srt rough-v1/captions.srt --out qa-v1
 $LASTEXITCODE
 ~~~
 

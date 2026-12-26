@@ -1,6 +1,6 @@
 ---
 name: product-film
-description: 把本地录屏、三维演示、实拍与旁白剪成有叙事的产品宣传片、教程、功能短片和旅行科普视频。用于从脚本与分镜到实际剪辑、运镜、字幕、混音、审片交付，或只改指定片段。也适合把 OpenMontage、Video Shotcraft、Drama Skills 的方法合用在 OpenFilm 项目。一般网页修改、天气问答、软件发布不触发。
+description: 用录屏、实拍、三维演示和旁白制作产品片、教程或旅行科普视频。支持脚本分镜、素材整理、时间线剪辑、字幕混音、复剪、导出和审片。也用于创建或修改 OpenFilm 工程、film.html、画布及图层，或在 Studio 中预览成片。
 ---
 
 # 产品导演与剪辑
@@ -15,8 +15,20 @@ description: 把本地录屏、三维演示、实拍与旁白剪成有叙事的�
 4. 以当前剪辑工程为准。新项目本机首选 OpenFilm。需要实际组装或改片时看[制作与本地命令](references/production.md)。已有工程直接修改最新时间线的相关片段，尊重锁轨和手工修改。不要为了统一工具重建已经完成的项目。
 5. [声音、字幕与验收](references/finishing.md)用于对稿、混音、质检和交付。复剪改口播时同步改字幕、画面和其他使用该镜头的版本。结尾报告实际完成的内容，区分试剪、正式成片、未运行的环节及未核实的判断。
 
-## 一次调用，按需要使用能力
+## 在一个技能里完成剪辑
 
-- 可独立使用。创作方法已归入上面的参考页。无需拉取一批 GitHub 仓库、安装所有候选或启动多个剪辑引擎。
-- 用本地脚本 [assemble.py](scripts/assemble.py) 做素材探查、剪辑单预检和新建可移植的 OpenFilm 初剪，使用 [review.py](scripts/review.py) 对导出的视频和字幕检查。运行前看对应参考页。简单任务可以直接用现有工程或本机 FFmpeg。
-- [能力分工](references/methods.md)只在选择工具、比较方案、理解融合来源时查看。没有运行过的第三方程序不声称已接入。默认不上传素材、字幕或录音，也不发布文件。用户另有授权时再使用对应服务。
+只载入当前任务要用的指南。以下模块均在本目录，无需用户另外调用技能。
+
+| 任务 | 先读 | 操作 |
+| --- | --- | --- |
+| 启动 Studio 或查询命令 | [OpenFilm 入口](references/openfilm/openfilm.md) | 在工程目录运行，保留用户已选的时间线 |
+| 比较分镜、摆放备选画面 | [Canvas](references/openfilm/canvas.md) | 区分画布备选和已经入片的镜头 |
+| 选素材、补旁白、转写 | [Media](references/openfilm/media.md) | 优先使用用户指定的本地素材，先核对授权 |
+| 编辑画面、图层、字幕、预览或渲染 | [Film](references/openfilm/film.md) | 修改前重读最新工程，检查改动前后的画面 |
+| 上时间线、剪短或加关键帧 | [Film](references/openfilm/film.md) 和 [Cut](references/openfilm/cut.md) | 先确定入出点、音画关系和位置，再改相关片段 |
+
+统一使用[本地入口](scripts/product_film.py)。下文及内置指南中的 `openfilm …` 对应 `python "<技能目录>/scripts/product_film.py" openfilm …`，保留工程工作目录。需要引擎时用 `doctor` 检查，首次安装用 `setup`。离线任务只用已有工具。写分镜、探查、初剪和本地审片不要求启动引擎。
+
+有剪辑单时用 `check` 预检。只交初剪用 `build`，需要从新剪辑单直接出片用 `make`，只验成片用 `review`。已有工程在原时间线复剪，勿用 `make` 重建。命令和参数见[本地制作](references/production.md)。
+
+[方法来源](references/methods.md)说明 OpenMontage、Video Shotcraft、Drama Skills 等方法如何使用。内置指南中的示例不代表用户已授权删除原件、上传素材、消费额度或发布作品。用户指定的服务、素材范围和交付要求优先。

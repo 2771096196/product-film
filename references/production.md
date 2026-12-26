@@ -8,16 +8,20 @@
 
 ## 环境与调用
 
-脚本用 Python 3.10+ 标准库，FFmpeg、FFprobe 在 PATH。OpenFilm 负责时间线预览与渲染。检查实际命令和版本，优先用已有工具，缺项时只补需要的部分。PowerShell 示例在剪辑单所在目录运行。解压到其他路径时把第一行换成实际技能路径。
+脚本使用 Python 3.10+ 标准库。将 FFmpeg、FFprobe 加入 PATH。预览与渲染还需要 Node.js 22.2+ 和 npm。以下 PowerShell 示例从剪辑单所在目录运行。若技能放在别处，请调整第一行。
 
 ~~~powershell
-$pf = Join-Path $HOME '.codex/skills/product-film/scripts'
-python -X utf8 -B "$pf/assemble.py" probe "录屏.mp4" "旁白.wav"
-python -X utf8 -B "$pf/assemble.py" check edit.json
-python -X utf8 -B "$pf/assemble.py" build edit.json --out rough-v1
+$pf = Join-Path $HOME '.codex/skills/product-film/scripts/product_film.py'
+python -X utf8 "$pf" probe "录屏.mp4" "旁白.wav"
+python -X utf8 "$pf" check edit.json
+python -X utf8 "$pf" build edit.json --out rough-v1
 ~~~
 
-先看进程状态，check 或 build 返回非零时停在相应步骤修正。给 build 一个新目录。它在复制前验证本地素材、入出点、轨道、变速、字幕边界和焦点，按首次出现的顺序复制素材并使路径相对化。review.py 也要求新目录。请只输入有权使用的普通本地媒体，脚本不处理在线流。
+先看进程状态，check 或 build 返回非零时停在相应步骤修正。给 build 一个新目录。它在复制前验证本地素材、入出点、轨道、变速、字幕边界和焦点，按首次出现的顺序复制素材并使路径相对化。review 也要求新目录。请只输入有权使用的普通本地媒体，脚本不处理在线流。
+
+首次需要引擎时执行 `python -X utf8 "$pf" setup`。它用 npm 按[锁文件](../runtime/package-lock.json)安装 OpenFilm 到用户缓存，可通过 `PRODUCT_FILM_RUNTIME_HOME` 指定其他路径。下次用 `python -X utf8 "$pf" doctor` 检查。安装和首次使用浏览器渲染可能联网。离线时可单独运行 probe、check、build 和 review。
+
+新片若已确定剪辑单并需要立即导出，用 `python -X utf8 "$pf" make edit.json --out delivery-v1`。需要声音时加 `--audio`。依次生成 `project/`、`cut.mp4` 和 `qa/`。任何一步失败都会停止，保留已完成的部分。需要先审初剪或手工调整时，使用上面的 build，然后按下文分步导出。
 
 ## 一张清单贯穿前后期
 
@@ -48,18 +52,20 @@ python -X utf8 -B "$pf/assemble.py" build edit.json --out rough-v1
 ~~~powershell
 Push-Location rough-v1
 try {
-  openfilm film look 0.5 3.5 4.5 5.7 8.3
+  python -X utf8 "$pf" openfilm film look 0.5 3.5 4.5 5.7 8.3
+  if ($LASTEXITCODE) { throw '请先检查预览错误' }
   # 确认镜头后才导出，文件名使用未占用的版本
-  openfilm film render --fps 30 --out ../cut-v1.mp4
+  python -X utf8 "$pf" openfilm film render --fps 30 --out ../cut-v1.mp4
+  if ($LASTEXITCODE) { throw '请先检查导出错误' }
 } finally { Pop-Location }
-python -X utf8 -B "$pf/review.py" cut-v1.mp4 --expected 9 --srt rough-v1/captions.srt --out qa-v1
+python -X utf8 "$pf" review cut-v1.mp4 --expected 9 --srt rough-v1/captions.srt --out qa-v1
 ~~~
 
 预览脚本只是示例。外部命令失败后先诊断再继续，避免拿上次的输出验收。有旁白或必须有声时给 review.py 加 --audio。OpenFilm 的逐帧检查用 openfilm film look --full 加实际导出路径。将工程交给他人前核实 film.html、相对素材和字幕齐全，在干净目录重新打开。
 
 ## OpenFilm 细节
 
-如本机装有同套官方指引，涉及 Studio 特定格式时按需读同级 openfilm、canvas、media、film、cut 的 SKILL.md，先看当前版本帮助。canvas 管分镜备选，media 管获权素材，cut 管入点与图层，film 管渲染。不要把画布上的备选当成已剪入的镜头。
+按需读[入口](openfilm/openfilm.md)、[分镜画布](openfilm/canvas.md)、[素材](openfilm/media.md)、[工程与渲染](openfilm/film.md)和[时间线](openfilm/cut.md)。各模块中的 `openfilm` 命令统一用 `python -X utf8 "$pf" openfilm` 调用，无需全局安装。画布上的备选镜头需要加入时间线才会出现在成片中。
 
 - film.html 内每个 section 是一条轨，上方的图层盖住下方，同轨片段不重叠。用素材 #t=起点,终点 叠加 at、speed。图形放透明 iframe，单独的声音轨负责声音。音画锚点若有位移，一起调整。
 - 需要在 Studio 调整的运镜用片段 id 加 --scale、--translate 等独立关键帧。生成片段的点击圈与相机共用参数，手工修改运镜需同步改 fx-编号.html 的 keys 或重新生成该镜。
