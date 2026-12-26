@@ -18,6 +18,28 @@ python -X utf8 scripts/product_film.py setup
 
 `setup` 检查本机工具，按[版本锁文件](runtime/package-lock.json)安装 npm 版 OpenFilm。无需全局安装，也无需逐个安装技能。下载中断后可重新运行 `setup`。首次渲染可能下载 Chromium。
 
+## 曼波配音和视频换声
+
+> 用 $product-film 把视频里的对白换成曼波，保留现场声。按新配音的实际时间出字幕，把建议回听的句子列给我。
+
+可选的 Windows 本地流程，使用 [MamboVideo](https://github.com/2771096196/MamboVideo) 和 [MamboTTS](https://github.com/Tsukimisaka/MamboTTS)。先按[配音指南](references/mambo.md)准备模型并配置本机目录。只做配音、换声、转写或分离时，无需启动 OpenFilm。
+
+```sh
+python -X utf8 scripts/product_film.py mambo doctor
+python -X utf8 scripts/product_film.py mambo say --text "先选择一段视频，再检查字幕和声音。" --verify --out voice-v1
+python -X utf8 scripts/product_film.py mambo replace input.mp4 --out dubbed-v1
+```
+
+文字配音生成逐句 WAV、完整旁白、SRT 和时间轴。视频换声保留背景声，另交付 `dubbed.mp4`。只需要人声分离或转写时，可以独立使用 `mambo separate` 和 `mambo transcribe`。
+
+已有剪辑单时，可用一条命令完成配音、剪辑、导出和字幕核对。
+
+```sh
+python -X utf8 scripts/product_film.py make edit.json --mambo lines.txt --verify --out delivery-mambo
+```
+
+支持逐句重配、发音稿与显示字幕分开、长停顿修剪。仓库仅包含接入代码和示例，音色权重、参考录音和识别模型由本机提供。
+
 ## 看看有没有新版
 
 ```sh

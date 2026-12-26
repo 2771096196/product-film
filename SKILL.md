@@ -1,6 +1,6 @@
 ---
 name: product-film
-description: 用录屏、实拍、三维演示和旁白制作产品片、教程或旅行科普视频。支持脚本分镜、素材整理、时间线剪辑、字幕混音、复剪、导出和审片。也用于编辑 OpenFilm 工程、画布和图层，在 Studio 预览，检查或更新 OpenFilm 公共技能、命令行和桌面客户端。
+description: 用录屏、实拍、三维演示和旁白制作产品片、教程或旅行科普。支持本地曼波配音、MamboTTS 逐句重配、MamboVideo 视频换声、UVR5 人声分离、Whisper 转写、字幕校对、分镜、剪辑、复剪、导出和审片。也用于 OpenFilm 工程、Studio 预览及公共技能、CLI、客户端的检查与更新。
 ---
 
 # 产品导演与剪辑
@@ -21,6 +21,7 @@ description: 用录屏、实拍、三维演示和旁白制作产品片、教程�
 
 | 任务 | 先读 | 操作 |
 | --- | --- | --- |
+| 曼波文字配音、局部重录、对白换声、人声分离、本地转写 | [曼波工作流](references/mambo.md) | 用本机 MamboVideo 和 MamboTTS，先试读有数字或地名的一句 |
 | 启动 Studio 或查询命令 | [OpenFilm 入口](references/openfilm/openfilm.md) | 在工程目录运行，保留用户已选的时间线 |
 | 比较分镜、摆放备选画面 | [Canvas](references/openfilm/canvas.md) | 区分画布备选和已经入片的镜头 |
 | 选素材、补旁白、转写 | [Media](references/openfilm/media.md) | 优先使用用户指定的本地素材，先核对授权 |
@@ -34,6 +35,8 @@ description: 用录屏、实拍、三维演示和旁白制作产品片、教程�
 有剪辑单时用 `check` 预检。只交初剪用 `build`，需要从新剪辑单直接出片用 `make`，只验成片用 `review`。已有工程在原时间线复剪，勿用 `make` 重建。命令和参数见[本地制作](references/production.md)。
 
 [方法来源](references/methods.md)说明 OpenMontage、Video Shotcraft、Drama Skills 等方法如何使用。内置指南中的示例不代表用户已授权删除原件、上传素材、消费额度或发布作品。用户指定的服务、素材范围和交付要求优先。
+
+用户指定曼波时优先运行 `mambo doctor`。有文案就用 `mambo say`，已有对白需要替换就用 `mambo replace`，只要字幕则用 `mambo transcribe`。不要把同名云端声线当成本机音色。模型缺失时先交付能完成的部分，保留已选发音稿、音轨和稳定编号。把 `voice.json`、SRT 与工程字幕一起核对，逐句回听识别差异。原片、模型、参考音频和试音留在本地。
 
 ## 检查与更新 OpenFilm
 

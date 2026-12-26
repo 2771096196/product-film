@@ -1,4 +1,4 @@
 interface:
   display_name: "产品导演与剪辑"
-  short_description: "从分镜到成片，用 OpenFilm 剪辑录屏和实拍，交付可编辑工程与字幕"
+  short_description: "剪辑录屏和实拍，支持本地曼波配音、视频换声、字幕转写与审片"
   default_prompt: "用 $product-film 把录屏和旁白剪成产品演示，保留关键操作，交付成片、可编辑的 OpenFilm 工程和中文字幕。"

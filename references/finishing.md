@@ -2,6 +2,8 @@
 
 ## 先听一句，再做全片
 
+指定中文曼波音色或换声时，使用[本机曼波流程](mambo.md)。发音稿中的读法和字幕中的标准写法分别保存。用回读结果定位要重听的句子，正文与口播确有出入时只重配对应编号。
+
 1. 选一段有地名、数字和停顿的口播，配上最密的一屏结果。沿用确认过的语言、音色和语气。先听原轨有无对白、音乐和系统提示，决定哪些保留。只有画面时，按任务保留静音或补获授权的声音。
 2. 按自然语意切分旁白，逐句对照实际录音。地名、多音字、时刻、百分数和单位逐个回听。发音稿可以写成口语，字幕沿用画面中的正式名称和读数。旁白提前讲到下一屏时，先调切点或缩句，别压掉重要操作。
 3. 分开管理对白、现场声、音乐和音效。先修爆音、底噪和突变，按需均衡和压缩，再定人声电平。人声进入前压低配乐，句间短停顿保持平稳，段落结束再渐起。点击声对准真实触发帧，检查原声和附加音效有无重复。
@@ -21,9 +23,11 @@
 
 ~~~powershell
 $pf = Join-Path $HOME '.codex/skills/product-film/scripts/product_film.py'
-python -X utf8 "$pf" review cut-v1.mp4 --expected 9 --audio --srt rough-v1/captions.srt --out qa-v1
+python -X utf8 "$pf" review cut-v1.mp4 --expected 9 --audio --srt rough-v1/captions.srt --vtt rough-v1/captions.vtt --out qa-v1
 $LASTEXITCODE
 ~~~
+
+有配音清单时加 `--voice-json voice-v1/voice.json`。检查会逐句匹配 SRT 的正文与起止时间，容差为 2 毫秒，允许额外的标题字幕。配套 VTT 会逐条核对数量、正文和时间。系列片从第一句开始，片头尤其要检查是否漏字幕，复用镜头的长版与短版分别核对。
 
 | 退出码 | 下一步 |
 |---|---|

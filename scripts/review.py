@@ -6,6 +6,8 @@ Exit 0 includes creative review suggestions, 1 indicates a delivery fault and
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
+from html import unescape
 import json
 import math
 import os
@@ -142,13 +144,25 @@ def audio_review(source, stream, duration, report):
 
 STAMP = r"(\d{2,}):([0-5]\d):([0-5]\d)[,.](\d{3})"
 TIMING = re.compile(rf"{STAMP}[ \t]*-->[ \t]*{STAMP}(?:[ \t]+X1:.*)?")
+VTT_STAMP = r"(?:(\d{2,}):)?([0-5]\d):([0-5]\d)\.(\d{3})"
+VTT_TIMING = re.compile(rf"{VTT_STAMP}[ \t]+-->[ \t]+{VTT_STAMP}(?:[ \t]+[\w-]+:[^\s]+)*")
+INLINE = re.compile(
+    r"</?(?:c|b|i|u|v|lang|ruby|rt|font)(?:\.[^\s<>]+)*(?:[ \t][^<>]*)?>"
+    rf"|<{VTT_STAMP}>", re.IGNORECASE
+)
+TOLERANCE_MS = 2
+
+
+def millis(parts):
+    h, m, s, ms = (int(field or 0) for field in parts)
+    return ((h * 60 + m) * 60 + s) * 1000 + ms
+
+
+def plain(text):
+    return " ".join(text.split())
 
 
 def srt_review(path, duration, report):
-    def millis(parts):
-        h, m, s, ms = map(int, parts)
-        return ((h * 60 + m) * 60 + s) * 1000 + ms
-
     data = path.read_bytes()
     encoding = "utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
     try:
@@ -172,14 +186,104 @@ def srt_review(path, duration, report):
             errors.append(f"第 {n} 段字幕到 {end / 1000:.3f} 秒，超出画面时长 {duration:.3f} 秒。")
         if cues and start < cues[-1][0]:
             errors.append(f"第 {n} 段字幕起始时间早于上一段。")
-        cues.append((start, end, n))
+        cues.append((start, end, n, plain(" ".join(lines[1:]))))
     last_end, last_id = -1, None
-    for start, end, n in sorted(cues):
+    for start, end, n, _ in sorted(cues):
         if start < last_end:
             errors.append(f"字幕第 {last_id} 和第 {n} 段重叠，始于 {start / 1000:.3f} 秒。")
         if end > last_end:
             last_end, last_id = end, n
     report["srt"] = {"file": path.name, "encoding": encoding, "cues": len(cues)}
+    # Keep caption text in memory only, never include it in report.json.
+    return [(start, end, text) for start, end, _, text in cues]
+
+
+def same_time(a, b):
+    return abs(a[0] - b[0]) <= TOLERANCE_MS and abs(a[1] - b[1]) <= TOLERANCE_MS
+
+
+def same_text(srt, expected):
+    return srt == expected or plain(unescape(INLINE.sub("", srt))) == expected
+
+
+def vtt_review(path, srt, report):
+    errors, cues = report["errors"], []
+    text = path.read_text("utf-8-sig")
+    blocks = re.split(r"\n[ \t]*\n+", text.strip())
+    header = blocks[0].splitlines()
+    if not header or not re.fullmatch(r"WEBVTT(?:[ \t].*)?", header[0]) or "-->" in blocks[0]:
+        errors.append("WebVTT 文件头有误或缺少分隔空行。")
+    for block in blocks[1:]:
+        lines = block.strip().splitlines()
+        if not lines or re.fullmatch(r"NOTE(?:[ \t].*)?", lines[0]):
+            continue
+        if lines[0].strip() in ("STYLE", "REGION") and "-->" not in block:
+            continue
+        if "-->" not in lines[0]:
+            lines.pop(0)  # Optional cue identifier.
+        match = VTT_TIMING.fullmatch(lines[0].strip()) if lines else None
+        n = len(cues) + 1
+        if not match or len(lines) < 2 or "-->" in "\n".join(lines[1:]):
+            errors.append(f"WebVTT 第 {n} 条的时码、正文或分隔空行有误。")
+            continue
+        start, end = millis(match.groups()[:4]), millis(match.groups()[4:])
+        body = plain(unescape(INLINE.sub("", " ".join(lines[1:]))))
+        if end <= start or not body:
+            errors.append(f"WebVTT 第 {n} 条的时长或正文无效。")
+        cues.append((start, end, body))
+    report["vtt"] = {"file": path.name, "cues": len(cues), "tolerance_ms": TOLERANCE_MS}
+    if len(cues) != len(srt):
+        errors.append(f"字幕条数不一致，WebVTT 有 {len(cues)} 条，SRT 有 {len(srt)} 条。")
+    for n, (expected, actual) in enumerate(zip(cues, srt), 1):
+        if not same_time(actual, expected):
+            errors.append(f"WebVTT 与 SRT 第 {n} 条的时码不一致。")
+        if not same_text(actual[2], expected[2]):
+            errors.append(f"WebVTT 与 SRT 第 {n} 条的正文不一致。")
+
+
+def voice_review(path, srt, report):
+    """Match voice captions once each, allowing unrelated titles in the SRT."""
+    errors = report["errors"]
+    data = json.loads(path.read_text("utf-8-sig"))
+    if not isinstance(data, dict):
+        errors.append("配音清单应为 JSON 对象。")
+        return
+    rows = data.get("captions") or data.get("lines") or data.get("segments")
+    if not isinstance(rows, list) or not rows:
+        errors.append("配音清单中没有可核对的字幕。")
+        return
+    starts = [cue[0] for cue in srt]
+    texts = {cue[2] for cue in srt}
+    used = set()
+    for n, row in enumerate(rows, 1):
+        if isinstance(row, dict):
+            # 'spoken' can contain pronunciation hints that should never appear on screen.
+            row = [row.get("at", row.get("start")), row.get("end"), row.get("text")]
+        if not isinstance(row, list) or len(row) < 3 or not isinstance(row[2], str) or not plain(row[2]):
+            errors.append(f"配音清单第 {n} 句缺少有效字幕。")
+            continue
+        if not all(type(t) in (float, int) and 0 <= t < 1e10 for t in row[:2]):
+            errors.append(f"配音清单第 {n} 句的时间无效。")
+            continue
+        start, end = (round(t * 1000) for t in row[:2])
+        if end <= start:
+            errors.append(f"配音清单第 {n} 句的结束时间须晚于开始时间。")
+            continue
+        text = plain(row[2])
+        first = bisect_left(starts, start - TOLERANCE_MS)
+        last = bisect_left(starts, start + TOLERANCE_MS + 1)
+        candidates = [i for i in range(first, last) if i not in used and same_time(srt[i], (start, end))]
+        match = next((i for i in candidates if same_text(srt[i][2], text)), None)
+        if match is not None:
+            used.add(match)
+        elif candidates:
+            errors.append(f"第 {n} 句配音与 SRT 在 {start / 1000:.3f} 秒的正文不一致。")
+        elif text in texts:
+            errors.append(f"第 {n} 句配音与 SRT 的时码不一致，预期从 {start / 1000:.3f} 秒开始。")
+        else:
+            errors.append(f"SRT 缺少第 {n} 句配音字幕，预期从 {start / 1000:.3f} 秒开始。")
+    report["voice_json"] = {"file": path.name, "cues": len(rows), "matched": len(used),
+                            "tolerance_ms": TOLERANCE_MS}
 
 
 def review(args, source, out, srt, report):
@@ -208,7 +312,11 @@ def review(args, source, out, srt, report):
             direction = "长" if delta > 0 else "短"
             report["errors"].append(f"画面比目标时长{direction} {abs(delta):.3f} 秒，超出容差。")
     if srt:
-        srt_review(srt, duration, report)
+        cues = srt_review(srt, duration, report)
+        if getattr(args, "vtt", None):
+            vtt_review(args.vtt, cues, report)
+        if getattr(args, "voice_json", None):
+            voice_review(args.voice_json, cues, report)
     video_review(source, video, duration, out, report)
     if audio:
         audio_review(source, audio, seconds(audio.get("duration")) or duration, report)
@@ -229,12 +337,18 @@ def main():
     parser.add_argument("--expected", metavar="SECONDS", type=float, help="目标画面时长（秒）")
     parser.add_argument("--audio", action="store_true", help="缺少音轨按错误处理")
     parser.add_argument("--srt", metavar="FILE", help="独立 SRT 字幕文件")
+    parser.add_argument("--vtt", metavar="FILE", help="与 --srt 核对 WebVTT 条数、时码和正文")
+    parser.add_argument("--voice-json", metavar="FILE", help="核对 --srt 是否包含配音清单中的每句字幕")
     args = parser.parse_args()
+    if (args.vtt or args.voice_json) and not args.srt:
+        parser.error("--vtt 和 --voice-json 均需搭配 --srt 使用。")
     if args.expected is not None and not seconds(args.expected):
         parser.error("--expected 必须是正数。")
     try:
         source = local_path(args.file)
         srt = local_path(args.srt) if args.srt else None
+        args.vtt = local_path(args.vtt) if args.vtt else None
+        args.voice_json = local_path(args.voice_json) if args.voice_json else None
         out = local_path(args.out, output=True)
         out.mkdir(parents=True, exist_ok=False)
     except (OSError, ValueError) as error:

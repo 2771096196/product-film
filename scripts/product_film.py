@@ -162,6 +162,7 @@ def make(args):
         raise ValueError("输出目录已存在。请换一个新目录，保留已有工程。")
     check_host()
     check_engine()
+    voice = getattr(args, "voice", None)
     if args.command == "demo":
         out.mkdir(parents=True)
         plan = out / "demo.json"
@@ -173,16 +174,27 @@ def make(args):
                        check=True)
     else:
         plan = args.plan.expanduser().resolve()
+        if args.mambo:
+            import mambo
+            lines = mambo.parse_lines(mambo.read_script(mambo.local(args.mambo)), 1.0)
+            script("assemble", "check", str(plan))
+            out.mkdir(parents=True)
+            voice = mambo.say(out / "narration", lines, verify=args.verify)
+        elif args.verify:
+            raise ValueError("--verify 仅适用于 --mambo。已有配音请用 --voice。")
     project = out / "project"
-    script("assemble", "build", str(plan), "--out", str(project))
+    voice_args = ["--voice", str(voice)] if voice else []
+    script("assemble", "build", str(plan), "--out", str(project), *voice_args)
     timeline = json.loads((project / "timeline.json").read_text("utf8"))
     movie = out / "cut.mp4"
     openfilm(["film", "render", "--fps", str(timeline["fps"]), "--out", str(movie)],
              cwd=project, headless=True)
     options = ["--expected", str(timeline["duration"]), "--out", str(out / "qa")]
     if timeline["captions"]:
-        options.extend(["--srt", str(project / "captions.srt")])
-    if args.command == "make" and args.audio:
+        options.extend(["--srt", str(project / "captions.srt"), "--vtt", str(project / "captions.vtt")])
+    if voice:
+        options.extend(["--voice-json", str(voice)])
+    if voice or (args.command == "make" and args.audio):
         options.append("--audio")
     script("review", str(movie), *options)
     report = json.loads((out / "qa" / "report.json").read_text("utf8"))
@@ -192,6 +204,10 @@ def make(args):
 
 
 def main(argv):
+    if argv and argv[0] == "mambo":
+        import mambo
+        mambo.run(argv[1:])
+        return
     if argv and argv[0] == "updates":
         sys.exit(upstream.updates(argv[1:], inventory()))
     if argv and argv[0] == "openfilm":
@@ -207,6 +223,7 @@ def main(argv):
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("setup", help="检查环境，安装锁定版本的 OpenFilm")
     sub.add_parser("doctor", help="检查本机工具和已安装的引擎，不下载文件")
+    sub.add_parser("mambo", help="曼波文字配音、视频换声、人声分离和语音转写")
     sub.add_parser("updates", help="核对上游技能、npm、桌面客户端，可下载到新目录")
     sub.add_parser("openfilm", help="在当前目录运行 OpenFilm，后面的参数原样传递")
     for name, help_text in (("probe", "读取素材信息"), ("check", "检查剪辑单"),
@@ -218,6 +235,10 @@ def main(argv):
         if name == "make":
             cmd.add_argument("plan", type=Path, help="JSON 剪辑单")
             cmd.add_argument("--audio", action="store_true", help="把缺少音轨判为错误")
+            source = cmd.add_mutually_exclusive_group()
+            source.add_argument("--voice", type=Path, help="已生成的配音清单 voice.json")
+            source.add_argument("--mambo", type=Path, help="TXT 或 JSON 旁白稿，配音并导出")
+            cmd.add_argument("--verify", action="store_true", help="用 Whisper 逐句回读新配音")
         cmd.add_argument("--out", required=True, type=Path, help="尚不存在的输出目录")
     args = cli.parse_args(argv)
     if args.command == "setup":
@@ -231,6 +252,14 @@ def main(argv):
         if info["modified_or_missing"]:
             raise ValueError("技能内容缺失或有改动，请核对 " + ", ".join(info["modified_or_missing"]))
         check_engine()
+        import mambo
+        if mambo.CONFIG.is_file() or os.environ.get("MAMBO_VIDEO_HOME"):
+            try:
+                mambo.check(mambo.paths(), "doctor", mambo.MODELS[0])
+            except (OSError, ValueError) as error:
+                print("曼波可选组件", error)
+        else:
+            print("需要曼波配音时，先运行 mambo configure。")
     else:
         make(args)
 

@@ -40,9 +40,35 @@ def probe(p):
     require(z.returncode == 0, f'无法读取 {p.name} '+z.stderr.decode(errors='replace')[:200])
     return json.loads(z.stdout)
 
-def build(plan, folder):
+def add_voice(doc, path):
+    manifest = json.loads(path.read_text('utf-8-sig'))
+    audio = manifest['audio']
+    cues = manifest['captions']
+    require(isinstance(audio, list) and len(audio) == 1 and isinstance(cues, list) and cues,
+            '配音清单需要一条配音轨和对应的字幕')
+    track = dict(audio[0])
+    src = track['src']
+    require(isinstance(src, str) and not Path(src).is_absolute() and ':' not in src
+            and not src.startswith(('/', chr(92))), '请用配音目录内的 WAV 文件')
+    wav = (path.parent / src).resolve()
+    require(wav.is_relative_to(path.parent) and wav.suffix.lower() == '.wav',
+            '配音轨应为配音目录内的 WAV 文件')
+    track['src'] = str(wav)
+    doc.setdefault('audio', []).append(track)
+    captions = doc.setdefault('captions', [])
+    require(isinstance(captions, list), 'captions 应为数组')
+    for cue in cues:
+        if cue not in captions:
+            captions.append(cue)
+    captions.sort(key=lambda c: c[0])
+
+
+def build(plan, folder, voice=None):
     doc = json.loads(plan.read_text('utf-8-sig'))
     fields(doc, 'size fps intent shots audio captions', '剪辑单')
+    if voice:
+        require(isinstance(doc.get('audio', []), list), 'audio 应为数组')
+        add_voice(doc, voice.resolve())
     shots=doc['shots']
     require(isinstance(shots,list) and shots, '至少需要一个视频镜头')
     w,h=doc.get('size',[1920,1080])
@@ -226,6 +252,7 @@ def main():
     for cmd in ('check','build'):
         p=sub.add_parser(cmd)
         p.add_argument('plan',type=Path)
+        p.add_argument('--voice', type=Path, help='导入本地配音清单 voice.json 和同步字幕')
         if cmd=='build':p.add_argument('--out',required=True,type=Path)
     p=sub.add_parser('probe')
     p.add_argument('file',type=Path,nargs='+')
@@ -237,9 +264,9 @@ def main():
                 print(f.name,info['format'].get('duration'),[{k:v for k,v in s.items() if k in
                     ('codec_type','codec_name','width','height','avg_frame_rate','duration','channels','sample_rate')} for s in info['streams']])
         else:
-            result=build(args.plan.resolve(),getattr(args,'out',None))
+            result=build(args.plan.resolve(),getattr(args,'out',None),args.voice)
             print(json.dumps(result,ensure_ascii=False,indent=2))
-    except (OSError,ValueError,KeyError,TypeError,OverflowError,subprocess.TimeoutExpired) as exc:
+    except (OSError,ValueError,KeyError,IndexError,TypeError,OverflowError,subprocess.TimeoutExpired) as exc:
         print('未完成，请检查素材与剪辑单。',exc,file=sys.stderr)
         return 2
     return 0
