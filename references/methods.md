@@ -12,7 +12,13 @@
 
 例如「选早上还是傍晚」先找到同机位两段原片，给它们标同样的取景范围，再按分镜比较。审片时若看不出换了时间，保留同位置的时刻标签。若实际换了机位，重新选段。镜头做法见[镜头与录屏](shots.md)，叙事取舍见[编导与素材](story.md)。
 
-## 内置的 OpenFilm 模块
+## 按任务选择 OpenFilm 指南
+
+用 `$product-film` 描述要做的事，只读当前步骤需要的指南。已有工程沿用原时间线。新片可用[统一入口](../scripts/product_film.py)的 `build` 生成初剪，或用 `make` 一次完成初剪、导出和检查。已有成片直接用 `review`，无需安装 OpenFilm。详见[本地制作](production.md)和[声音、字幕与验收](finishing.md)。
+
+这 16 份指南来自 OpenFilm 0.6.0 源码。桌面版和 npm 引擎独立发布，具体版本见[来源说明](openfilm/NOTICE.md)。使用指南里的 `openfilm …` 命令时，在工程目录运行 `python "<技能目录>/scripts/product_film.py" openfilm …`。先用 `openfilm --help` 核对当前引擎的命令。桌面功能另查应用版本及已连接的工具。
+
+### 项目与剪辑
 
 | 技能 | 何时使用 | 核对点 |
 |---|---|---|
@@ -20,9 +26,30 @@
 | [Canvas](openfilm/canvas.md) | 比较分镜、构图和素材备选 | 选中的镜头是否已加入实际时间线 |
 | [Media](openfilm/media.md) | 盘点已有素材，按授权范围补录或准备声音、图片和转写 | 来源、使用范围、地名发音和敏感信息 |
 | [Film](openfilm/film.md) | 管理 `film.html`、图层页面、指定时刻预览和导出 | 对照工程与导出文件，确认相同时间的画面一致 |
-| [Cut](openfilm/cut.md) | 编排轨道、入出点、变速、字幕、混音与关键帧 | 保留锁轨和手工调整，检查画面与声音锚点 |
+| [Cut](openfilm/cut.md) | 先读 Film，再编排轨道、入出点、变速与关键帧 | 保留锁轨和手工调整，检查画面与声音锚点 |
+| [Sound](openfilm/sound.md) | 测量响度、修复录音、平衡人声与配乐 | 先核对当前版本是否支持 `sound`，修复后回听再混音 |
 
-已有工程优先在原时间线复剪。新项目可用[本地制作流程](production.md)中的 `assemble.py` 生成初剪。成片交给 `review.py` 排查技术问题，创作判断按[声音、字幕与验收](finishing.md)复看。离线任务先核实依赖是否齐全和命令是否会下载资源。
+### 浏览器与其他制作软件
+
+| 指南 | 何时使用 | 使用条件 |
+|---|---|---|
+| [Browser](openfilm/browser.md) | 在项目里的浏览器查看网页、核对操作流程 | 需要 OpenFilm 桌面应用中的项目浏览器 |
+| [Blender](openfilm/blender.md) | 制作三维产品镜头、场景或片头 | 另装 Blender 并连接其 MCP 服务。操作现有场景时核对打开的文件 |
+| [DaVinci Resolve](openfilm/davinci-resolve.md) | 将工程交给达芬奇调色、制作 LUT 或渲染 | 需要 Resolve Studio 和本机脚本连接 |
+| [剪映](openfilm/jianying.md) | 在剪映里继续剪辑或调用特效 | 需连接本机剪映，智能剪辑可能消耗额度。若只需草稿，先看 OpenFilm 的导出选项 |
+
+### 云盘、协作与发布
+
+这些服务各自需要客户端或命令行工具和账号授权。默认在本地处理，不上传文件、不发送消息、不付费、不发布。用户明确要求对外操作时，核对账号、文件、接收方、可见范围和可能产生的费用，只执行授权范围内的操作。
+
+| 指南 | 何时使用 | 使用前核对 |
+|---|---|---|
+| [百度网盘](openfilm/baidu-netdisk.md) | 取回原片、交付成片或生成分享链接 | `bdpan` 可访问的应用目录或指定分享链接 |
+| [Box](openfilm/box.md) | 从共享文件夹取素材或把成片交给团队 | `box` 登录账号、文件夹和分享权限 |
+| [Asana](openfilm/asana.md) | 读取任务说明、查看附件或提交审片意见 | `asana-cli` 的工作区、目标任务及评论可见范围 |
+| [企业微信](openfilm/wecom.md) | 访问微盘或向指定会话发片 | `wecom-cli` 的机器人身份、会话及工具上报信息 |
+| [Shopify](openfilm/shopify.md) | 将成片添加到商品页 | `shopify` 连接的店铺、商品和顾客可见的变更 |
+| [爱奇艺号](openfilm/iqiyihao.md) | 投稿、查审核状态或查看播放数据 | `iqiyihao` 的创作者账号与发布范围 |
 
 ## 其他入选方法按问题取用
 

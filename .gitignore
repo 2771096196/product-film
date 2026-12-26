@@ -36,5 +36,9 @@ contact.jpg
 output/
 delivery-*/
 demo-*/
+update-*/
+*.part
+*.tgz
+*.exe
 .openfilm/
 node_modules/

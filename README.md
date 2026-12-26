@@ -16,7 +16,24 @@ python -X utf8 scripts/product_film.py setup
 
 在素材目录新开 Codex 对话，输入 `$product-film` 和剪辑要求即可。macOS 或 Linux 如果使用 `python3`，替换命令里的 `python`。自定义了 `CODEX_HOME` 时，克隆到该目录下的 `skills/product-film`。
 
-`setup` 检查本机工具，按[版本锁文件](runtime/package-lock.json)把 OpenFilm 0.5.8 安装到用户缓存。无需全局安装 OpenFilm，也无需逐个安装技能。下载中断后可重新运行 `setup`。首次渲染可能下载 Chromium。
+`setup` 检查本机工具，按[版本锁文件](runtime/package-lock.json)安装 npm 版 OpenFilm。无需全局安装，也无需逐个安装技能。下载中断后可重新运行 `setup`。首次渲染可能下载 Chromium。
+
+## 看看有没有新版
+
+```sh
+python -X utf8 scripts/product_film.py doctor
+python -X utf8 scripts/product_film.py updates
+```
+
+`doctor` 在本地核对技能文件、依赖和当前引擎。`updates` 联网比较三个发布渠道。两条命令都保留现有安装。
+
+| 渠道 | 本仓库核对的版本 |
+| --- | --- |
+| [GitHub 技能](https://github.com/openfilm/openfilm/tree/2407c6a23380218858031daca49f53d9bbd66928) | 0.6.0，16 份指南 |
+| [npm 命令行](https://registry.npmjs.org/openfilm/latest) | 0.5.8，按锁文件安装 |
+| [Windows 桌面客户端](https://github.com/openfilm/openfilm/releases/tag/v0.6.0) | 0.6.0，单独安装 |
+
+检测到匹配的桌面版内置 CLI 时优先使用，其他情况下使用锁定的 npm 版。需要下载、核对安装包或指定引擎时，见[更新指南](references/updates.md)。
 
 ## 先试剪 9 秒
 
@@ -48,7 +65,7 @@ python -X utf8 scripts/product_film.py make edit.json --out delivery-v1
 
 **分享前检查原片。** 工程会把整个源文件复制到 `project/assets/`，包括未剪入成片的部分。交付工程前请核对原片、字幕和剪辑单备注。只交成片时可以单独发送 `cut.mp4`。
 
-## 一个入口，五个内置模块
+## 一个入口，16 份内置指南
 
 | 模块 | 在剪辑中负责什么 |
 | --- | --- |
@@ -57,9 +74,12 @@ python -X utf8 scripts/product_film.py make edit.json --out delivery-v1
 | [Media](references/openfilm/media.md) | 选取素材、准备声音和转写，外部服务按需配置 |
 | [Film](references/openfilm/film.md) | 编排画面和字幕，处理图层、预览、渲染 |
 | [Cut](references/openfilm/cut.md) | 调整时间线、入出点和运镜关键帧 |
+| [Sound](references/openfilm/sound.md) | 测量响度、清理录音、平衡人声与背景音 |
+
+另有剪映、DaVinci Resolve、Blender、浏览器、百度网盘、Box、Asana、企业微信、Shopify 和爱奇艺号的[使用指南](references/methods.md)。外部应用及账号按需配置，具体命令以当前引擎支持情况为准。
 
 [编导与素材](references/story.md) · [镜头与录屏](references/shots.md) · [声音与审片](references/finishing.md) · [川西摄影案例](references/mountains.md) · [方法来源](references/methods.md)
 
 ## 来源与许可
 
-Product Film 是独立项目。[OpenFilm](https://github.com/openfilm/openfilm) 的入口和四份专业指南作为内置参考随仓库提供。引擎通过 npm 安装。[上游来源与改动](references/openfilm/NOTICE.md)及 [MIT 许可证](references/openfilm/LICENSE)适用于对应的 OpenFilm 内容。
+Product Film 是独立项目。仓库收录 [OpenFilm](https://github.com/openfilm/openfilm) 的入口和 15 份模块指南，保留[上游来源与改动](references/openfilm/NOTICE.md)及对应的 [MIT 许可证](references/openfilm/LICENSE)。引擎和桌面安装包由上游分发。

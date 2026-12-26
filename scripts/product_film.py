@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import openfilm_updates as upstream
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "runtime"
@@ -38,17 +40,73 @@ def check_host():
         print(info.splitlines()[0].decode("utf8", "replace").split(" Copyright")[0], flush=True)
 
 
-def engine(directory=RUNTIME):
+def desktop():
+    """Locate the desktop distribution without starting the graphical application."""
+    override = os.environ.get("PRODUCT_FILM_DESKTOP")
+    if override:
+        choices = [Path(override).expanduser()]
+    elif os.name == "nt":
+        choices = [Path(os.environ["LOCALAPPDATA"]) / "Programs" / "OpenFilm",
+                   Path(os.environ["ProgramFiles"]) / "OpenFilm"]
+    elif sys.platform == "darwin":
+        choices = [Path("/Applications/OpenFilm.app/Contents"), Path.home() / "Applications/OpenFilm.app/Contents"]
+    else:
+        choices = [Path("/opt/OpenFilm"), Path("/opt/openfilm")]
+    for folder in choices:
+        for name in ("resources", "Resources"):
+            unpacked = folder / name / "app.asar.unpacked"
+            package = unpacked / "node_modules/openfilm/package.json"
+            if package.is_file() and (unpacked / CLI).is_file():
+                data = json.loads(package.read_text("utf8"))
+                if data.get("name") == "openfilm":
+                    return unpacked, data["version"]
+    return None, None
+
+
+def selected():
+    choice = os.environ.get("PRODUCT_FILM_ENGINE", "auto")
+    if choice not in ("auto", "desktop", "npm"):
+        raise ValueError("PRODUCT_FILM_ENGINE 支持 auto、desktop 或 npm。")
+    folder, installed = desktop() if choice != "npm" else (None, None)
+    if installed == upstream.SNAPSHOT["desktop"]["version"]:
+        return folder, installed, "desktop"
+    if choice == "desktop":
+        raise RuntimeError("没有找到与技能匹配的桌面版引擎。请用 updates 检查版本。")
+    return RUNTIME, VERSION, "npm"
+
+
+def engine(directory=None):
+    if directory is None:
+        directory = selected()[0]
     if not (directory / CLI).is_file():
         raise RuntimeError("尚未安装整合版引擎。请先运行 python scripts/product_film.py setup。")
+    if directory.name == "app.asar.unpacked":
+        bundled = directory.parent / "runtime" / "node" / ("node.exe" if os.name == "nt" else "node")
+        if bundled.is_file():
+            return [str(bundled), str(directory / CLI)]
     return [tool("node"), str(directory / CLI)]
 
 
-def check_engine(directory):
+def check_engine(directory=None):
+    directory, expected, channel = selected() if directory is None else (directory, VERSION, "npm")
     version = subprocess.check_output([*engine(directory), "--version"], text=True).strip()
-    if version != VERSION:
-        raise RuntimeError(f"OpenFilm 版本不匹配，需要 {VERSION}，实际为 {version}。")
-    print(f"OpenFilm {version}", flush=True)
+    if version != expected:
+        raise RuntimeError(f"OpenFilm 版本不匹配，需要 {expected}，实际为 {version}。")
+    print(f"OpenFilm {version} ({channel})", flush=True)
+
+
+def inventory():
+    snapshot = upstream.SNAPSHOT
+    _, installed = desktop()
+    folder, active, channel = selected()
+    cli = RUNTIME / "node_modules/openfilm/package.json"
+    return {
+        "skills": len(snapshot["skills"]), "source": snapshot["commit"][:12],
+        "modified_or_missing": upstream.local_issues(), "npm_lock": VERSION,
+        "npm_installed": json.loads(cli.read_text("utf8"))["version"] if cli.is_file() else None,
+        "desktop_cli": installed,
+        "active": f"{channel} {active}" if (folder / CLI).is_file() else None,
+    }
 
 
 def setup():
@@ -78,12 +136,19 @@ def setup():
 
 def openfilm(args, cwd=None, headless=False):
     env = os.environ.copy()
+    folder, _, channel = selected()
+    if channel == "desktop":
+        runtime = folder.parent / "runtime"
+        if (runtime / "ffmpeg").is_dir():
+            env["PATH"] = str(runtime / "ffmpeg") + os.pathsep + env.get("PATH", "")
+        if (runtime / "ms-playwright").is_dir():
+            env.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(runtime / "ms-playwright"))
     env["OPENFILM_RUN"] = f'python "{Path(__file__).resolve()}" openfilm'
     bypass = env.get("no_proxy") or env.get("NO_PROXY", "")
     env["NO_PROXY"] = env["no_proxy"] = "localhost,127.0.0.1,::1," + bypass
     if headless:
         env["OPENFILM_NO_BROWSER"] = "1"
-    subprocess.run([*engine(), *args], cwd=cwd, env=env, check=True)
+    subprocess.run([*engine(folder), *args], cwd=cwd, env=env, check=True)
 
 
 def script(name, *args):
@@ -96,7 +161,7 @@ def make(args):
     if os.path.lexists(out):
         raise ValueError("输出目录已存在。请换一个新目录，保留已有工程。")
     check_host()
-    check_engine(RUNTIME)
+    check_engine()
     if args.command == "demo":
         out.mkdir(parents=True)
         plan = out / "demo.json"
@@ -127,6 +192,8 @@ def make(args):
 
 
 def main(argv):
+    if argv and argv[0] == "updates":
+        sys.exit(upstream.updates(argv[1:], inventory()))
     if argv and argv[0] == "openfilm":
         openfilm(argv[1:])
         return
@@ -140,6 +207,7 @@ def main(argv):
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("setup", help="检查环境，安装锁定版本的 OpenFilm")
     sub.add_parser("doctor", help="检查本机工具和已安装的引擎，不下载文件")
+    sub.add_parser("updates", help="核对上游技能、npm、桌面客户端，可下载到新目录")
     sub.add_parser("openfilm", help="在当前目录运行 OpenFilm，后面的参数原样传递")
     for name, help_text in (("probe", "读取素材信息"), ("check", "检查剪辑单"),
                             ("build", "生成初剪工程"), ("review", "检查成片和字幕")):
@@ -156,7 +224,13 @@ def main(argv):
         setup()
     elif args.command == "doctor":
         check_host()
-        check_engine(RUNTIME)
+        info = inventory()
+        print(f"技能 {info['skills']} 份 · {info['source']}")
+        print("npm 锁定", VERSION, "已安装", info["npm_installed"] or "未检测到")
+        print("桌面内置 CLI", info["desktop_cli"] or "未检测到")
+        if info["modified_or_missing"]:
+            raise ValueError("技能内容缺失或有改动，请核对 " + ", ".join(info["modified_or_missing"]))
+        check_engine()
     else:
         make(args)
 
@@ -167,6 +241,6 @@ if __name__ == "__main__":
     except subprocess.CalledProcessError as error:
         print(f"命令未完成，退出码 {error.returncode}。请查看上方输出。", file=sys.stderr)
         sys.exit(error.returncode)
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, HTTPException, ValueError, RuntimeError) as error:
         print(error, file=sys.stderr)
         sys.exit(2)

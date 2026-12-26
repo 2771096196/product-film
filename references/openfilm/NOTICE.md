@@ -2,10 +2,21 @@
 
 Copyright (c) 2026 OpenFilm contributors
 
-本目录收录 [OpenFilm](https://github.com/openfilm/openfilm) 的五份技能说明，保留其 [MIT 许可证](LICENSE)和[商标说明](TRADEMARK.md)。Product Film 为独立项目。
+Product Film 是独立项目。本目录收录 [OpenFilm](https://github.com/openfilm/openfilm) 的 16 份技能指南，保留上游的 [MIT 许可证](LICENSE)和[商标说明](TRADEMARK.md)。该许可适用于收录的 OpenFilm 内容。其他工具、素材与在线服务各自遵循提供方的条款。
 
-- [入口](openfilm.md)来自上游 [skills/openfilm/SKILL.md](https://github.com/openfilm/openfilm/blob/0055095baa10c9492d688dceb0f36aeb285e0b1d/skills/openfilm/SKILL.md)。将随时下载最新版本的命令替换为本项目的固定版本入口。`<product-film>` 代表技能所在目录。
-- [Canvas](canvas.md)、[Media](media.md)、[Film](film.md)、[Cut](cut.md)来自 [openfilm 0.5.8](https://www.npmjs.com/package/openfilm/v/0.5.8) 包内对应的 `plugins/<name>/skills/<name>/SKILL.md`。保留正文，以模块名作为文件名，由顶层技能按任务读取。
-- [安装清单](../../runtime/package.json)与[锁文件](../../runtime/package-lock.json)指定引擎版本及其依赖。更新版本时一并核对 npm 包中的说明、许可和命令，运行 `setup` 与 `demo` 验证导出。
+## 来源与改动
 
-本目录中的许可仅说明上游内容的使用条件。其他第三方工具、素材与在线服务各自遵循其提供方的条款。
+指南取自 OpenFilm 0.6.0 的 [main 分支快照](https://github.com/openfilm/openfilm/tree/2407c6a23380218858031daca49f53d9bbd66928)。[上游清单](../../runtime/upstream.json)记录了完整提交号及每份原始指南的 Git 对象 ID。
+
+- [OpenFilm 入口](openfilm.md)仅将[原始入口](https://github.com/openfilm/openfilm/blob/2407c6a23380218858031daca49f53d9bbd66928/skills/openfilm/SKILL.md)中的 `npx -y openfilm@latest` 替换为 `python "<product-film>/scripts/product_film.py" openfilm`。`<product-film>` 代表技能所在目录。
+- 其余 15 份[模块指南](../methods.md)按模块名保存为 Markdown 文件，正文与上游一致。
+
+## 分别核对版本
+
+| 渠道 | 本次记录 | 如何核对 |
+|---|---|---|
+| GitHub 指南 | 0.6.0 | 对照[上游清单](../../runtime/upstream.json)中的提交和原始文件 |
+| Windows 桌面版 | 0.6.0 | 在应用内查看版本。上游清单另列 x64 安装包名称、大小及校验值 |
+| npm 命令行引擎 | [0.5.8](https://www.npmjs.com/package/openfilm/v/0.5.8) | [安装清单](../../runtime/package.json)和[锁文件](../../runtime/package-lock.json)固定版本。运行 `python scripts/product_film.py doctor` 区分 npm 和桌面内置 CLI |
+
+三个渠道可独立更新。指南中涉及的新命令、桌面功能和外部服务，请先核对实际使用的版本、工具及授权。

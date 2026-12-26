@@ -1,0 +1,29 @@
+{
+  "commit": "2407c6a23380218858031daca49f53d9bbd66928",
+  "skills_version": "0.6.0",
+  "skills": {
+    "asana": "d51ff938e690343db9509bc027b93748ed246057",
+    "baidu-netdisk": "53a49b3cadcf4fa6561651865ffdd54b9fc36a5c",
+    "blender": "144dc7af5bdd4a3a792164c676d20b067582d219",
+    "box": "da4857b0f48b5fc988ae21b7237c6b67571eac86",
+    "browser": "3ed1ed13bf4dd4914de21350127d97ca3767c4a8",
+    "canvas": "cfc8558d45791b699c65cf0ae348e8b67ee91427",
+    "cut": "efa44db5159f9115f631d81b35860cc99df3d283",
+    "davinci-resolve": "ce3483cd5699384743e27e99b6c88cacd82deb36",
+    "film": "b8e4923d7f0f0ba9447b89badbce6ce93f13b72e",
+    "iqiyihao": "7ea622ac8a706fd7c2508958a927609f23c5f140",
+    "jianying": "06efbbd10f363246c2c9cf9a7798726a0fd5106c",
+    "media": "3dcc6a64a0253e2ce3ed2ca3a228e80d17c4dd89",
+    "shopify": "7c40a3bb3b0d282c5c42331712ffc088f7790ca9",
+    "sound": "80b864a12e37785009e2bb2b9de4fdf70b40b264",
+    "wecom": "a3b7bf67c342537fd168320d2ba6dc45d6c5863a",
+    "openfilm": "762a1c4181935bfad32dd11f13a6e41912d694e9"
+  },
+  "desktop": {
+    "version": "0.6.0",
+    "asset": "OpenFilm-Setup-x64.exe",
+    "size": 409646376,
+    "sha256": "4bf9f352871249b70332d67641eda2a97fd65b86f3ce8c3a9eb86f14adf11848",
+    "sha512": "eIrqrxXJJ78OcOZ2wYNcD99cZKSNpsSqAi3xDq8PfFUG9OEyuvKt8nLfyLB49zHw5nVNbycRJxX/WOinxhxTpQ=="
+  }
+}

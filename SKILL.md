@@ -1,6 +1,6 @@
 ---
 name: product-film
-description: 用录屏、实拍、三维演示和旁白制作产品片、教程或旅行科普视频。支持脚本分镜、素材整理、时间线剪辑、字幕混音、复剪、导出和审片。也用于创建或修改 OpenFilm 工程、film.html、画布及图层，或在 Studio 中预览成片。
+description: 用录屏、实拍、三维演示和旁白制作产品片、教程或旅行科普视频。支持脚本分镜、素材整理、时间线剪辑、字幕混音、复剪、导出和审片。也用于编辑 OpenFilm 工程、画布和图层，在 Studio 预览，检查或更新 OpenFilm 公共技能、命令行和桌面客户端。
 ---
 
 # 产品导演与剪辑
@@ -26,9 +26,17 @@ description: 用录屏、实拍、三维演示和旁白制作产品片、教程�
 | 选素材、补旁白、转写 | [Media](references/openfilm/media.md) | 优先使用用户指定的本地素材，先核对授权 |
 | 编辑画面、图层、字幕、预览或渲染 | [Film](references/openfilm/film.md) | 修改前重读最新工程，检查改动前后的画面 |
 | 上时间线、剪短或加关键帧 | [Film](references/openfilm/film.md) 和 [Cut](references/openfilm/cut.md) | 先确定入出点、音画关系和位置，再改相关片段 |
+| 修复录音、测量响度或自动混音 | [Sound](references/openfilm/sound.md) | 先查引擎是否支持，再保留原轨试做一小段 |
+| 用剪映、达芬奇、Blender、浏览器或第三方平台协作 | [模块清单](references/methods.md) | 只读取对应模块，核对本机软件、服务与授权 |
 
 统一使用[本地入口](scripts/product_film.py)。下文及内置指南中的 `openfilm …` 对应 `python "<技能目录>/scripts/product_film.py" openfilm …`，保留工程工作目录。需要引擎时用 `doctor` 检查，首次安装用 `setup`。离线任务只用已有工具。写分镜、探查、初剪和本地审片不要求启动引擎。
 
 有剪辑单时用 `check` 预检。只交初剪用 `build`，需要从新剪辑单直接出片用 `make`，只验成片用 `review`。已有工程在原时间线复剪，勿用 `make` 重建。命令和参数见[本地制作](references/production.md)。
 
 [方法来源](references/methods.md)说明 OpenMontage、Video Shotcraft、Drama Skills 等方法如何使用。内置指南中的示例不代表用户已授权删除原件、上传素材、消费额度或发布作品。用户指定的服务、素材范围和交付要求优先。
+
+## 检查与更新 OpenFilm
+
+用户要检查环境、拉取最新版或遇到命令不兼容时，按[版本检查与更新](references/updates.md)操作。先用 `doctor` 看本机和实际引擎，再用 `updates` 分别核对官方 main 的技能、npm 的 CLI 和桌面版发行记录。汇报时写清每个渠道的版本及验证结果。普通剪辑沿用已验证环境。
+
+明确要求更新时，先下载到新目录，核验文件，再试运行和切换。新指南比 CLI 快时，用当前引擎的 `openfilm skill <名称>` 和命令帮助核对参数。已有工程保留原件，避免为了测试升级改写时间线。
