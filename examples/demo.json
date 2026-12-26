@@ -1,0 +1,24 @@
+{
+  "intent": "用测试画面演示原速、等待加速和局部放大",
+  "size": [1280, 720],
+  "fps": 30,
+  "shots": [
+    {
+      "id": "Overview", "src": "demo.mp4", "in": 0, "out": 4,
+      "kind": "illustration", "marks": [[3.2, 0.68, 0.4]]
+    },
+    {
+      "id": "Wait", "src": "demo.mp4", "in": 4, "out": 8,
+      "kind": "wait", "speed": 4, "volume": 0
+    },
+    {
+      "id": "Detail", "src": "demo.mp4", "in": 8, "out": 12,
+      "kind": "illustration",
+      "focus": [[0, 1, 0.5, 0.5], [0.8, 1.6, 0.68, 0.4], [4, 1.6, 0.68, 0.4]]
+    }
+  ],
+  "captions": [
+    [0.2, 3.8, "先看全景，留意右上方的圆圈"],
+    [5.2, 8.7, "等待段已缩短，现在放大细节"]
+  ]
+}

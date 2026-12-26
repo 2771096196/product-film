@@ -1,0 +1,36 @@
+# Local environments and credentials
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+# Source footage, audio and subtitles
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.opus
+*.srt
+*.vtt
+
+# Local edits, exports and review reports
+edit.json
+timeline.json
+film.html
+fx-*.html
+assets/
+rough-*/
+qa-*/
+report.json
+contact.jpg
+output/
